@@ -4,13 +4,14 @@ import { readLocalUsage, summarizeUsageRecords, usageLogPath } from './usage-log
 const PROVIDER = 'step5-airouter'
 const API_BASE = 'https://co.air-outer.com/v1'
 const SITE_BASE = 'https://co.air-outer.com'
+const COST_PATH = '/desk/v2/open/cost'
 const MODEL_ID = 'step-5'
 const EFFORTS = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max']
 const REQUEST_TIMEOUT = 20_000
 
-function credential(value) {
+function credential(value, label = '专属 API Key') {
   const key = String(value ?? '').trim()
-  if (!key || key.length > 4096 || /\s/.test(key)) throw new Error('请输入专属 API Key。')
+  if (!key || key.length > 4096 || /\s/.test(key)) throw new Error(`请输入${label}。`)
   return key
 }
 
@@ -41,14 +42,14 @@ async function request(path, key, options = {}) {
   })
   const text = await response.text()
   let payload
-  try { payload = JSON.parse(text) } catch { /* HTML error pages are not account data. */ }
+  try { payload = JSON.parse(text) } catch { /* HTML responses are not API data. */ }
   if (!response.ok || payload?.success === false) {
-    const error = new Error(`Step 5 接口返回 HTTP ${response.status}。`)
+    const error = new Error(`Step Thesis 接口返回 HTTP ${response.status}。`)
     error.status = response.status
     throw error
   }
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-    const error = new Error('Step 5 接口没有返回有效的 JSON 账号数据。')
+    const error = new Error('Step Thesis 接口没有返回有效的 JSON 数据。')
     error.status = response.status
     throw error
   }
@@ -61,12 +62,20 @@ function finiteAmount(value) {
   return Number.isFinite(number) && number >= 0 ? number : undefined
 }
 
-function usd(value) {
+function rounded(value) {
   return Math.round((value + Number.EPSILON) * 100) / 100
 }
 
-function money(value) {
-  return `$${usd(value).toFixed(2)}`
+function amountText(value) {
+  const number = rounded(value)
+  return Number.isInteger(number) ? String(number) : number.toFixed(2)
+}
+
+function currency(value) {
+  const normalized = String(value || 'CNY').trim().toUpperCase()
+  if (['CNY', 'RMB', 'CN¥'].includes(normalized)) return 'CNY'
+  if (!/^[A-Z]{3}$/.test(normalized)) throw new Error('用量接口没有返回有效的计费币种。')
+  return normalized
 }
 
 function localUsageWindow(summary) {
@@ -79,131 +88,57 @@ function localUsageWindow(summary) {
   }
 }
 
-function serverSpendWindow(spent) {
-  return {
-    name: '服务端累计消耗',
-    amount: spent,
-    unit: 'USD',
-    display: `服务端返回累计消耗 ${money(spent)}`,
-    aside: true,
-  }
-}
-
-function quotaRate(payload) {
-  const candidates = [payload.quota_per_unit, payload.data?.quota_per_unit]
-  for (const value of candidates) {
-    const rate = finiteAmount(value)
-    if (rate > 0) return rate
-  }
-  return 500_000
-}
-
-function balanceFromUser(payload, rate = 500_000) {
-  const data = payload?.data
-  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('账号接口没有返回余额字段。')
-  if (data.quota == null || data.used_quota == null) throw new Error('账号接口没有返回余额字段。')
-  const remaining = finiteAmount(data.quota)
-  const spent = finiteAmount(data.used_quota)
-  if (remaining === undefined || spent === undefined) throw new Error('账号接口返回了无效的余额数值。')
-  const divisors = [...new Set([rate, 1].filter((value) => value > 0))]
-  const balances = divisors.map((divisor) => {
-    const left = remaining / divisor
-    const used = spent / divisor
-    const total = left + used
-    const usedPercent = total > 0 ? Math.min(100, Math.max(0, used / total * 100)) : 0
+function costFrom(payload) {
+  const summary = payload?.data?.usage_summary
+  if (!summary || typeof summary !== 'object' || Array.isArray(summary)) throw new Error('用量接口没有返回 usage_summary。')
+  const unit = currency(summary.cost_currency)
+  const rawUsed = summary.used
+  if (summary.unlimited === true) {
+    const spent = finiteAmount(rawUsed)
+    if (spent === undefined) throw new Error('不限额用量返回了无效的已消耗数值。')
     return {
-      user: data.username || data.display_name || undefined,
-      balance: money(left),
+      balance: `${amountText(spent)} ${unit} 已用`,
       signIn: 'kept',
       windows: [{
-        name: '余额',
-        used: Math.round(usedPercent * 10) / 10,
-        remaining: Math.round((100 - usedPercent) * 10) / 10,
-        amount: usd(used),
-        limit: usd(total),
-        unit: 'USD',
-        display: `剩余 ${money(left)} · 已用 ${money(used)}`,
+        name: '不限额用量',
+        amount: rounded(spent),
+        unit,
+        display: `不限额 · 已用 ${amountText(spent)} ${unit}`,
+        aside: true,
       }],
     }
-  })
-  return balances[0]
-}
-
-function balanceFromDirect(payload) {
-  const data = payload?.data ?? payload
-  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('钱包接口没有返回余额字段。')
-  const left = ['balance', 'balance_usd', 'available_usd', 'remaining_usd', 'credit_remaining']
-    .map((key) => finiteAmount(data[key])).find((value) => value !== undefined)
-  if (left === undefined) throw new Error('钱包接口没有返回余额字段。')
-  const hardLimit = ['hard_limit_usd', 'limit_usd', 'total_granted'].map((key) => finiteAmount(data[key])).find((value) => value !== undefined)
-  const spentValue = ['used_usd', 'spent_usd', 'total_used'].map((key) => finiteAmount(data[key])).find((value) => value !== undefined)
-  const spent = spentValue ?? (hardLimit !== undefined ? Math.max(0, hardLimit - left) : 0)
-  const total = hardLimit ?? left + spent
-  const usedPercent = total > 0 ? Math.min(100, spent / total * 100) : 0
+  }
+  const total = finiteAmount(summary.total)
+  const spent = finiteAmount(rawUsed)
+  if (total === undefined || spent === undefined) throw new Error('用量接口没有返回有效的 total 和 used。')
+  const remaining = Math.max(total - spent, 0)
+  const usedPercent = total === 0 ? (spent > 0 ? 100 : 0) : Math.min(100, spent / total * 100)
+  const period = String(summary.period_key || '').trim().slice(0, 100)
   return {
-    balance: money(left),
+    balance: `${amountText(remaining)} ${unit}`,
     signIn: 'kept',
     windows: [{
-      name: '余额',
+      name: period ? `额度 ${period}` : '当前周期额度',
       used: Math.round(usedPercent * 10) / 10,
-      remaining: Math.round((100 - usedPercent) * 10) / 10,
-      amount: usd(spent),
-      limit: usd(total),
-      unit: 'USD',
-      display: `剩余 ${money(left)}${spentValue !== undefined || hardLimit !== undefined ? ` · 已用 ${money(spent)}` : ''}`,
+      amount: rounded(spent),
+      limit: rounded(total),
+      unit,
+      display: `${amountText(spent)} / ${amountText(total)} ${unit} · 剩余 ${amountText(remaining)} ${unit}`,
     }],
   }
-}
-
-function spendFrom(payload) {
-  const data = payload?.data ?? payload
-  const spent = finiteAmount(data?.total_usage)
-  if (spent === undefined) throw new Error('用量接口没有返回累计消耗。')
-  return usd(spent / 100)
 }
 
 async function usage(getAuth, _provider, context = {}) {
   const auth = await getAuth()
   if (!auth) return { windows: [] }
-  const key = credential(auth.key)
-  let local
-  let localError
+  const usageKey = credential(auth.metadata?.usageApiKey, '用量查询专属 API Key（请重新登录后填写）')
+  const card = costFrom(await request(COST_PATH, usageKey, { fetch: context.fetch, signal: context.signal }))
   try {
-    local = await (context.readLocalUsage ?? readLocalUsage)(PROVIDER)
+    card.windows.push(localUsageWindow(await (context.readLocalUsage ?? readLocalUsage)(PROVIDER)))
   } catch (error) {
-    localError = error
-    local = { calls: 0, cost: 0 }
+    console.warn('Step Thesis 无法读取 Magpie 本地用量日志：', error?.message ?? error)
   }
-  const localWindow = localUsageWindow(local)
-  if (localError) localWindow.display = '本地用量日志暂不可读，请稍后刷新'
-  if (localError) console.warn('Step Thesis 无法读取 Magpie 本地用量日志：', localError?.message ?? localError)
-  const options = { fetch: context.fetch, signal: context.signal }
-  try {
-    const payload = await request('/api/user/self', key, options)
-    const card = balanceFromUser(payload, quotaRate(payload))
-    card.windows.push(localWindow)
-    return card
-  } catch (balanceError) {
-    for (const path of ['/v1/wallet', '/v1/dashboard/billing/subscription']) {
-      try {
-        const card = balanceFromDirect(await request(path, key, options))
-        card.windows.push(localWindow)
-        return card
-      } catch { /* Try the next documented account shape. */ }
-    }
-    try {
-      const spent = spendFrom(await request('/v1/dashboard/billing/usage', key, options))
-      return {
-        signIn: 'kept',
-        windows: [serverSpendWindow(spent), localWindow],
-      }
-    } catch {
-      return {
-        signIn: 'kept',
-        windows: [localWindow],
-      }
-    }
-  }
+  return card
 }
 
 async function Step5Plugin() {
@@ -221,9 +156,9 @@ async function Step5Plugin() {
     provider: {
       id: PROVIDER,
       models: async (_provider, { auth, signal } = {}) => {
-        const payload = await request('/v1/models', credential(auth?.key), { signal })
+        const payload = await request('/v1/models', credential(auth?.key, '模型 API Key'), { signal })
         if (!Array.isArray(payload.data) || !payload.data.some((entry) => entry?.id === MODEL_ID)) {
-          throw new Error('此 API Key 的模型列表没有 step-5，请检查专属 Key 和接口。')
+          throw new Error('此模型 API Key 的模型列表没有 step-5，请检查模型 Key 和接口。')
         }
         return declaredModels()
       },
@@ -234,35 +169,45 @@ async function Step5Plugin() {
       maxConcurrency: 2,
       methods: [{
         type: 'api',
-        label: '专属 API Key',
+        label: 'Step Thesis 账号',
         keyless: true,
         prompts: [{
           key: 'apiKey',
-          message: 'API Key',
+          message: '模型 API Key（用于 Step 5 调用）',
           type: 'password',
-          placeholder: '粘贴你的专属 API Key',
+          placeholder: '粘贴原有的模型 API Key',
           validate: (value) => {
-            try { credential(value) } catch (error) { return error.message }
+            try { credential(value, '模型 API Key') } catch (error) { return error.message }
+          },
+        }, {
+          key: 'usageApiKey',
+          message: '用量查询专属 API Key',
+          type: 'password',
+          placeholder: '粘贴查询用量用的专属 API Key',
+          validate: (value) => {
+            try { credential(value, '用量查询专属 API Key') } catch (error) { return error.message }
           },
         }],
         authorize: async (inputs = {}, options = {}) => {
           try {
-            const key = credential(inputs.apiKey)
+            const key = credential(inputs.apiKey, '模型 API Key')
+            const usageKey = credential(inputs.usageApiKey, '用量查询专属 API Key')
             const payload = await request('/v1/models', key, { signal: options.signal })
             if (!Array.isArray(payload.data) || !payload.data.some((entry) => entry?.id === MODEL_ID)) {
-              throw new Error('此 API Key 的模型列表没有 step-5，请检查专属 Key 和接口。')
+              throw new Error('此模型 API Key 的模型列表没有 step-5，请检查模型 Key 和接口。')
             }
-            return { type: 'success', key, metadata: {} }
+            costFrom(await request(COST_PATH, usageKey, { signal: options.signal }))
+            return { type: 'success', key, metadata: { usageApiKey: usageKey } }
           } catch (error) {
             return { type: 'failed', error: error?.message ?? String(error) }
           }
         },
       }],
-      loader: async (getAuth) => ({ baseURL: API_BASE, apiKey: credential((await getAuth())?.key) }),
+      loader: async (getAuth) => ({ baseURL: API_BASE, apiKey: credential((await getAuth())?.key, '模型 API Key') }),
       usage,
     },
   }
 }
 
 export default Step5Plugin
-export const testing = { balanceFromDirect, balanceFromUser, credential, declaredModels, localUsageWindow, money, quotaRate, readLocalUsage, spendFrom, summarizeUsageRecords, usage, usageLogPath }
+export const testing = { costFrom, credential, declaredModels, localUsageWindow, readLocalUsage, summarizeUsageRecords, usage, usageLogPath }
