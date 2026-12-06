@@ -1,4 +1,5 @@
 import manifest from './package.json' with { type: 'json' }
+import { readLocalUsage, summarizeUsageRecords, usageLogPath } from './usage-log.mjs'
 
 const PROVIDER = 'step5-airouter'
 const API_BASE = 'https://co.air-outer.com/v1'
@@ -66,6 +67,26 @@ function usd(value) {
 
 function money(value) {
   return `$${usd(value).toFixed(2)}`
+}
+
+function localUsageWindow(summary) {
+  return {
+    name: '本地 API 用量',
+    amount: Math.round(summary.cost * 1e6) / 1e6,
+    unit: 'USD',
+    display: `经 Magpie 已用 $${summary.cost.toFixed(6)} · ${summary.calls} 次实际调用`,
+    aside: true,
+  }
+}
+
+function serverSpendWindow(spent) {
+  return {
+    name: '服务端累计消耗',
+    amount: spent,
+    unit: 'USD',
+    display: `服务端返回累计消耗 ${money(spent)}`,
+    aside: true,
+  }
 }
 
 function quotaRate(payload) {
@@ -145,22 +166,44 @@ async function usage(getAuth, _provider, context = {}) {
   const auth = await getAuth()
   if (!auth) return { windows: [] }
   const key = credential(auth.key)
+  let local
+  let localError
+  try {
+    local = await (context.readLocalUsage ?? readLocalUsage)(PROVIDER)
+  } catch (error) {
+    localError = error
+    local = { calls: 0, cost: 0 }
+  }
+  const localWindow = localUsageWindow(local)
+  if (localError) localWindow.display = '本地用量日志暂不可读，请稍后刷新'
+  if (localError) console.warn('Air Outer 无法读取 Magpie 本地用量日志：', localError?.message ?? localError)
   const options = { fetch: context.fetch, signal: context.signal }
   try {
     const payload = await request('/api/user/self', key, options)
-    return balanceFromUser(payload, quotaRate(payload))
+    const card = balanceFromUser(payload, quotaRate(payload))
+    card.windows.push(localWindow)
+    return card
   } catch (balanceError) {
     for (const path of ['/v1/wallet', '/v1/dashboard/billing/subscription']) {
-      try { return balanceFromDirect(await request(path, key, options)) } catch { /* Try the next documented account shape. */ }
+      try {
+        const card = balanceFromDirect(await request(path, key, options))
+        card.windows.push(localWindow)
+        return card
+      } catch { /* Try the next documented account shape. */ }
     }
     try {
       const spent = spendFrom(await request('/v1/dashboard/billing/usage', key, options))
       return {
-        error: `累计消耗 ${money(spent)}；剩余余额暂不可读。服务端未开放此 API Key 的账户余额字段${balanceError.status ? `（HTTP ${balanceError.status}）` : ''}。`,
-        windows: [],
+        error: '服务端余额暂不可读，本地用量不代表完整历史账单。',
+        signIn: 'kept',
+        windows: [serverSpendWindow(spent), localWindow],
       }
     } catch {
-      return { error: `暂时无法查询余额。当前接口未返回可识别的账户额度${balanceError.status ? `（HTTP ${balanceError.status}）` : ''}。`, windows: [] }
+      return {
+        error: '服务端余额暂不可读，本地金额仅统计经过 Magpie 的调用。',
+        signIn: 'kept',
+        windows: [localWindow],
+      }
     }
   }
 }
@@ -224,4 +267,4 @@ async function Step5Plugin() {
 }
 
 export default Step5Plugin
-export const testing = { balanceFromDirect, balanceFromUser, credential, declaredModels, money, quotaRate, spendFrom, usage }
+export const testing = { balanceFromDirect, balanceFromUser, credential, declaredModels, localUsageWindow, money, quotaRate, readLocalUsage, spendFrom, summarizeUsageRecords, usage, usageLogPath }

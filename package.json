@@ -1,12 +1,13 @@
 {
   "name": "magpie-step5",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Step 5 on co.air-outer.com for Magpie: one API key, model inference and native usage cards.",
   "type": "module",
   "main": "./index.mjs",
   "exports": "./index.mjs",
   "files": [
     "index.mjs",
+    "usage-log.mjs",
     "assets/stepfun.svg",
     "README.md",
     "README.zh-CN.md",
@@ -39,8 +40,8 @@
     "name": "Air Outer",
     "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMCAyMCI+PHBhdGggZmlsbD0iIzAwNWFmZiIgZD0iTTEwIDBBMTAgMTAgMCAxIDAgMjAgMTBBMTAgMTAgMCAxIDAgMTAgMFpNNy4zIDE2LjM0SDMuNjV2LTMuNjVoMy42NXpNMTEuODIgMTYuMzRIOC4xN3YtMy42NWgzLjY1ek0xMS44MiAxMS44M0g4LjE3VjguMTdoMy42NXpNMTEuODIgNy4zMUg4LjE3VjMuNjZoMy42NXpNMTYuMzQgNy4zMWgtMy42NVYzLjY1aDMuNjV6Ii8+PHBhdGggZmlsbD0iIzAwNWFmZiIgZD0iTTMuNjUgMTIuNjloMy42NXYzLjY1aC0zLjY1ek04LjE3IDEyLjY5aDMuNjV2My42NUg4LjE3ek04LjE3IDguMTdoMy42NXYzLjY2SDguMTd6TTguMTcgMy42NmgzLjY1djMuNjVIOC4xN3pNMTIuNjkgMy42NWgzLjY1djMuNjZoLTMuNjV6Ii8+PC9zdmc+",
     "summary": {
-      "en": "Unofficial: Step 5 at co.air-outer.com. One API key for inference, with a native balance or usage card when the service exposes account data.",
-      "zh": "非官方插件：连接 co.air-outer.com 的 Step 5。只需填写 API Key；服务提供账号数据时，在 Magpie 官方额度卡显示余额或用量。"
+      "en": "Unofficial: Step 5 at co.air-outer.com. One API key for inference, real balance when available, and local Magpie API spend.",
+      "zh": "非官方插件：连接 co.air-outer.com 的 Step 5。只需填写 API Key；显示真实余额（若可用）和经 Magpie 的 API 估算金额。"
     }
   }
 }
