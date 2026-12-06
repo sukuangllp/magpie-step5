@@ -90,15 +90,13 @@ test('spend-only responses are identified rather than shown as a remaining balan
     const usageURL = String(url).endsWith('/v1/dashboard/billing/usage')
     return { ok: usageURL, status: usageURL ? 200 : 404, text: async () => JSON.stringify(usageURL ? { total_usage: 500 } : {}) }
   } })
-  assert.match(card.error, /服务端余额暂不可读/)
-  assert.doesNotMatch(card.error, /secret-key/)
+  assert.equal(card.error, undefined)
   assert.deepEqual(card.windows.map((window) => window.display), ['服务端返回累计消耗 $5.00', '经 Magpie 已用 $0.780000 · 2 次实际调用'])
 })
 
 test('unavailable account data still displays a local spending card', async () => {
   const card = await usage(async () => ({ key: 'secret-key' }), null, { readLocalUsage: localUsage, fetch: async () => ({ ok: false, status: 404, text: async () => '<html>offline</html>' }) })
-  assert.match(card.error, /服务端余额暂不可读/)
-  assert.doesNotMatch(card.error, /secret-key/)
+  assert.equal(card.error, undefined)
   assert.equal(card.signIn, 'kept')
   assert.equal(card.windows.length, 1)
   assert.equal(card.windows[0].amount, 0.78)
@@ -106,7 +104,7 @@ test('unavailable account data still displays a local spending card', async () =
   assert.equal(card.windows[0].used, undefined)
   assert.equal(card.windows[0].limit, undefined)
   const parsed = JSON.parse(JSON.stringify(card))
-  assert.equal(parsed.error.length < 180, true)
+  assert.equal(parsed.error, undefined)
   assert.throws(() => credential(' \n '))
 })
 

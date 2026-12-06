@@ -194,13 +194,11 @@ async function usage(getAuth, _provider, context = {}) {
     try {
       const spent = spendFrom(await request('/v1/dashboard/billing/usage', key, options))
       return {
-        error: '服务端余额暂不可读，本地用量不代表完整历史账单。',
         signIn: 'kept',
         windows: [serverSpendWindow(spent), localWindow],
       }
     } catch {
       return {
-        error: '服务端余额暂不可读，本地金额仅统计经过 Magpie 的调用。',
         signIn: 'kept',
         windows: [localWindow],
       }

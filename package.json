@@ -1,6 +1,6 @@
 {
   "name": "magpie-step5",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Step 5 on co.air-outer.com for Magpie: one API key, model inference and native usage cards.",
   "type": "module",
   "main": "./index.mjs",

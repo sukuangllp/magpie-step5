@@ -27,7 +27,7 @@ The plugin does not change the selected model of any existing agent. Choose **St
 - Text, image and video input; tools and `minimal`, `low`, `medium`, `high`, `xhigh`, `max` reasoning settings.
 - Native Magpie usage cards for New API and wallet-style balance responses.
 - A consumed-amount fallback for the OpenAI `total_usage` response. Spend is never presented as remaining credit.
-- A native “local API usage” card even when account balance is unavailable. It reads only Magpie's `usage.jsonl` and estimates spend using Magpie's recognized input, output and cache prices. Zero-token connection tests are excluded.
+- A native “local API usage” card even when account balance is unavailable. It reads only Magpie's `usage.jsonl` and estimates spend using Magpie's recognized input, output and cache prices. Zero-token connection tests are excluded. Missing server balance is not a card-level error, so it cannot hide the local window.
 
 Local usage is not a complete server bill: it excludes calls from other software, other computers and before migration. The 1,000-CNY grant and one-month validity are not converted into an invented USD balance or expiry date; dynamic grants and extensions remain server-side facts.
 
