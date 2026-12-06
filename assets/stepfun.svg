@@ -1,4 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-  <path fill="#005aff" d="M10 0A10 10 0 1 0 20 10A10 10 0 0 0 10 0ZM7.3 16.34H3.65v-3.65h3.65ZM11.82 16.34H8.17v-3.65h3.65ZM11.82 11.83H8.17V8.17h3.65ZM11.82 7.31H8.17V3.66h3.65ZM16.34 7.31h-3.65V3.65h3.65Z"/>
-  <path fill="#005aff" d="M3.65 12.69h3.65v3.65h-3.65ZM8.17 12.69h3.65v3.65H8.17ZM8.17 8.17h3.65v3.66H8.17ZM8.17 3.66h3.65v3.65H8.17ZM12.69 3.65h3.65v3.66h-3.65Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <circle cx="16" cy="16" r="16"/>
+  <g fill="#fff">
+    <rect x="14" y="6" width="6" height="6"/>
+    <rect x="8" y="10" width="6" height="6"/>
+    <rect x="14" y="10" width="6" height="6"/>
+    <rect x="14" y="16" width="6" height="6"/>
+    <rect x="8" y="20" width="6" height="6"/>
+    <rect x="14" y="20" width="6" height="6"/>
+  </g>
 </svg>
