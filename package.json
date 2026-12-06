@@ -1,6 +1,6 @@
 {
   "name": "magpie-step5",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Step 5 on co.air-outer.com for Magpie: one API key, model inference and native usage cards.",
   "type": "module",
   "main": "./index.mjs",
@@ -37,7 +37,7 @@
     "node": ">=22"
   },
   "magpie": {
-    "name": "Air Outer",
+    "name": "Step Thesis",
     "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+CiAgPGNpcmNsZSBjeD0iMTYiIGN5PSIxNiIgcj0iMTYiLz4KICA8ZyBmaWxsPSIjZmZmIj4KICAgIDxyZWN0IHg9IjE0IiB5PSI2IiB3aWR0aD0iNiIgaGVpZ2h0PSI2Ii8+CiAgICA8cmVjdCB4PSI4IiB5PSIxMCIgd2lkdGg9IjYiIGhlaWdodD0iNiIvPgogICAgPHJlY3QgeD0iMTQiIHk9IjEwIiB3aWR0aD0iNiIgaGVpZ2h0PSI2Ii8+CiAgICA8cmVjdCB4PSIxNCIgeT0iMTYiIHdpZHRoPSI2IiBoZWlnaHQ9IjYiLz4KICAgIDxyZWN0IHg9IjgiIHk9IjIwIiB3aWR0aD0iNiIgaGVpZ2h0PSI2Ii8+CiAgICA8cmVjdCB4PSIxNCIgeT0iMjAiIHdpZHRoPSI2IiBoZWlnaHQ9IjYiLz4KICA8L2c+Cjwvc3ZnPgo=",
     "summary": {
       "en": "Unofficial: Step 5 at co.air-outer.com. One API key for inference, real balance when available, and local Magpie API spend.",

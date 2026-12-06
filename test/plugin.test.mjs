@@ -15,7 +15,7 @@ test('the plugin declares one Step 5 model and no other provider', async () => {
   assert.deepEqual(Object.keys(declaredModels()['step-5'].variants), ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'])
   const cfg = { provider: { untouched: { api: 'https://example.invalid' } } }
   await hooks.config(cfg)
-  assert.equal(cfg.provider['step5-airouter'].name, 'Air Outer')
+  assert.equal(cfg.provider['step5-airouter'].name, 'Step Thesis')
   assert.equal(cfg.provider['step5-airouter'].api, 'https://co.air-outer.com/v1')
   assert.equal(cfg.provider.untouched.api, 'https://example.invalid')
   assert.equal(hooks.auth.provider, 'step5-airouter')

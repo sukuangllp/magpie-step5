@@ -176,7 +176,7 @@ async function usage(getAuth, _provider, context = {}) {
   }
   const localWindow = localUsageWindow(local)
   if (localError) localWindow.display = '本地用量日志暂不可读，请稍后刷新'
-  if (localError) console.warn('Air Outer 无法读取 Magpie 本地用量日志：', localError?.message ?? localError)
+  if (localError) console.warn('Step Thesis 无法读取 Magpie 本地用量日志：', localError?.message ?? localError)
   const options = { fetch: context.fetch, signal: context.signal }
   try {
     const payload = await request('/api/user/self', key, options)
@@ -211,7 +211,7 @@ async function Step5Plugin() {
     config: async (cfg) => {
       cfg.provider ??= {}
       cfg.provider[PROVIDER] = {
-        name: 'Air Outer',
+        name: 'Step Thesis',
         npm: '@ai-sdk/openai-compatible',
         api: API_BASE,
         quotaPerUnit: 500_000,
