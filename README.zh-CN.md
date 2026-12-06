@@ -1,4 +1,4 @@
-# Step 5 · Air Outer for Magpie
+# Air Outer for Magpie
 
 非官方 Magpie 插件：固定连接 `https://co.air-outer.com/v1` 的 `step-5` 模型。登录只需填写专属 API Key，不需要手填模型名、Base URL 或额外提供商配置。
 

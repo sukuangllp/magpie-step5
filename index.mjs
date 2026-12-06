@@ -170,7 +170,7 @@ async function Step5Plugin() {
     config: async (cfg) => {
       cfg.provider ??= {}
       cfg.provider[PROVIDER] = {
-        name: 'Step 5 · Air Outer',
+        name: 'Air Outer',
         npm: '@ai-sdk/openai-compatible',
         api: API_BASE,
         quotaPerUnit: 500_000,

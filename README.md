@@ -1,4 +1,4 @@
-# Step 5 · Air Outer for Magpie
+# Air Outer for Magpie
 
 An unofficial Magpie provider plugin for `step-5` at `https://co.air-outer.com/v1`. Enter your dedicated API key once: no model name, Base URL, or manual provider to configure.
 
